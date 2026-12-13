@@ -95,7 +95,7 @@
             </div>
             <div class="space-y-4" data-question-list>
                 @foreach ($questions as $index => $question)
-                    <article data-question-item="{{ $loop->index }}" data-question-type="{{ $question->type }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                    <article data-question-item="{{ $loop->index }}" data-question-type="{{ $question->type }}" @if ($loop->iteration > 10) hidden @endif class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="rounded-md bg-indigo-50 px-3 py-1.5 text-sm font-bold text-indigo-800">Soal {{ $index + 1 }}</span>
