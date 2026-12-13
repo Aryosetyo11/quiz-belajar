@@ -83,10 +83,19 @@
                 <button type="button" onclick="openPackageModal('import-question-modal')" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Impor soal ke paket</button>
             </div>
         @endif
-        <section class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_220px]" data-question-browser>
-            <div class="flex flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <section class="space-y-4" data-question-browser>
+            <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm font-medium text-slate-600" data-page-summary aria-live="polite"></p>
+                <div class="flex items-center gap-2">
+                    <button type="button" data-page-previous class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Sebelumnya</button>
+                    <label class="sr-only" for="question-page-select">Pilih halaman soal</label>
+                    <select id="question-page-select" data-page-select class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100"></select>
+                    <button type="button" data-page-next class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Berikutnya</button>
+                </div>
+            </div>
+            <div class="space-y-4" data-question-list>
                 @foreach ($questions as $index => $question)
-                    <article data-question-item="{{ $loop->index }}" data-question-type="{{ $question->type }}" @if (! $loop->first) hidden @endif class="order-2">
+                    <article data-question-item="{{ $loop->index }}" data-question-type="{{ $question->type }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="rounded-md bg-indigo-50 px-3 py-1.5 text-sm font-bold text-indigo-800">Soal {{ $index + 1 }}</span>
@@ -109,7 +118,13 @@
                             </div>
                         </div>
                         @if (! $isPackageLocked)
-                            <form method="POST" action="{{ route($questionBankRoutePrefix.'.package.questions.update', [$package, $question]) }}" data-question-edit-form="{{ $loop->index }}" hidden class="mt-5 space-y-4 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
+                            <form method="POST" action="{{ route($questionBankRoutePrefix.'.package.questions.update', [$package, $question]) }}" data-question-edit-form="{{ $loop->index }}" data-edit-modal hidden role="dialog" aria-modal="true" aria-labelledby="edit-question-title-{{ $question->id }}" class="fixed inset-0 z-[100] items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/50 p-3 sm:p-6">
+                              <div class="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:max-h-[calc(100dvh-3rem)] sm:p-6">
+                                <div class="mb-5 flex items-start justify-between border-b border-slate-100 pb-4">
+                                    <div><h2 id="edit-question-title-{{ $question->id }}" class="text-xl font-semibold text-slate-950">Edit soal {{ $index + 1 }}</h2><p class="mt-1 text-sm text-slate-600">Perbarui isi soal dalam paket “{{ $package->title }}”.</p></div>
+                                    <button type="button" data-edit-cancel="{{ $loop->index }}" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup">&times;</button>
+                                </div>
+                                <div class="space-y-4">
                                 @csrf
                                 @method('PUT')
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -124,7 +139,9 @@
                                     <div><label class="mb-1 block text-sm font-medium" for="edit-answer-{{ $question->id }}">Kunci jawaban</label><select id="edit-answer-{{ $question->id }}" name="answer_key" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">@foreach (['A', 'B', 'C', 'D'] as $key)<option value="{{ $key }}" @selected($question->answer_key === $key)>{{ $key }}</option>@endforeach</select></div>
                                 </div>
                                 <div data-essay-fields @if ($question->isMultipleChoice()) hidden @endif><label class="mb-1 block text-sm font-medium" for="edit-sample-{{ $question->id }}">Pedoman jawaban</label><textarea id="edit-sample-{{ $question->id }}" name="sample_answer" rows="3" maxlength="2000" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">{{ $question->sample_answer }}</textarea></div>
-                                <div class="flex justify-end gap-2"><button type="button" data-edit-cancel="{{ $loop->index }}" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Batal</button><button type="submit" class="rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold text-white">Simpan perubahan</button></div>
+                                <div class="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" data-edit-cancel="{{ $loop->index }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold">Batal</button><button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white">Simpan perubahan</button></div>
+                                </div>
+                              </div>
                             </form>
                         @endif
                         <h2 class="mt-5 text-xl font-semibold leading-8 text-slate-950">{{ $question->prompt }}</h2>
@@ -182,14 +199,14 @@
                     </div>
                 @endif
             </div>
-            <aside class="rounded-xl border border-slate-200 bg-white p-4 lg:sticky lg:top-5">
-                <h2 class="text-sm font-semibold text-slate-900">Pilih nomor soal</h2>
-                <nav class="mt-4 grid max-h-96 grid-cols-4 content-start gap-2 overflow-y-auto" aria-label="Nomor soal">
-                    @foreach ($questions as $question)
-                        <button type="button" data-question-number="{{ $loop->index }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="flex h-9 items-center justify-center rounded-md border text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 {{ $loop->first ? 'border-indigo-700 bg-indigo-700 text-white hover:border-indigo-800 hover:bg-indigo-800' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400 hover:bg-indigo-100 hover:text-indigo-900' }}">{{ $loop->iteration }}</button>
-                    @endforeach
-                </nav>
-            </aside>
+            <p data-empty-filter hidden class="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center text-sm font-medium text-slate-600">Tidak ada soal pada jenis yang dipilih.</p>
+            <div class="flex justify-end">
+                <div class="flex items-center gap-2">
+                    <button type="button" data-page-previous class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Sebelumnya</button>
+                    <span data-page-summary class="min-w-28 text-center text-sm font-medium text-slate-600" aria-live="polite"></span>
+                    <button type="button" data-page-next class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Berikutnya</button>
+                </div>
+            </div>
         </section>
     @endif
 </div>
@@ -203,6 +220,8 @@
             document.body.append(modal);
         }
     });
+
+    document.querySelectorAll('[data-edit-modal]').forEach((modal) => document.body.append(modal));
 
     function openPackageModal(id) {
         const modal = document.getElementById(id);
@@ -231,42 +250,57 @@
 
     document.querySelectorAll('[data-question-browser]').forEach((browser) => {
         const cards = [...browser.querySelectorAll('[data-question-item]')];
-        const buttons = [...browser.querySelectorAll('[data-question-number]')];
         const filters = [...document.querySelectorAll('[data-type-filter]')];
+        const pageSize = 10;
+        const pageSelect = browser.querySelector('[data-page-select]');
+        const previousButtons = [...browser.querySelectorAll('[data-page-previous]')];
+        const nextButtons = [...browser.querySelectorAll('[data-page-next]')];
+        const summaries = [...browser.querySelectorAll('[data-page-summary]')];
         let activeFilter = 'all';
-        let activeQuestion = 0;
+        let activePage = 0;
+
+        if (!pageSelect || cards.length === 0) {
+            return;
+        }
 
         const renderQuestions = () => {
             const matchingCards = cards.filter((card) => activeFilter === 'all' || card.dataset.questionType === activeFilter);
-            cards.forEach((card) => card.hidden = !matchingCards.includes(card) || matchingCards.indexOf(card) !== activeQuestion);
-            buttons.forEach((button) => {
-                const card = cards.find((item) => item.dataset.questionItem === button.dataset.questionNumber);
-                button.hidden = !card || (activeFilter !== 'all' && card.dataset.questionType !== activeFilter);
-                const active = card === matchingCards[activeQuestion];
-                button.setAttribute('aria-pressed', String(active));
-                button.classList.toggle('border-indigo-700', active);
-                button.classList.toggle('bg-indigo-700', active);
-                button.classList.toggle('text-white', active);
-                button.classList.toggle('hover:border-indigo-800', active);
-                button.classList.toggle('hover:bg-indigo-800', active);
-                button.classList.toggle('hover:border-indigo-400', !active);
-                button.classList.toggle('hover:bg-indigo-100', !active);
-                button.classList.toggle('hover:text-indigo-900', !active);
-                button.classList.toggle('border-slate-200', !active);
-                button.classList.toggle('bg-white', !active);
-                button.classList.toggle('text-slate-700', !active);
+            const pageCount = Math.max(1, Math.ceil(matchingCards.length / pageSize));
+            activePage = Math.min(activePage, pageCount - 1);
+            const start = activePage * pageSize;
+            const visibleCards = matchingCards.slice(start, start + pageSize);
+
+            cards.forEach((card) => card.hidden = !visibleCards.includes(card));
+            browser.querySelector('[data-empty-filter]').hidden = matchingCards.length > 0;
+            pageSelect.innerHTML = Array.from({ length: pageCount }, (_, index) => {
+                const first = index * pageSize + 1;
+                const last = Math.min((index + 1) * pageSize, matchingCards.length);
+                return `<option value="${index}" ${index === activePage ? 'selected' : ''}>${first}–${last}</option>`;
             });
+            pageSelect.disabled = pageCount <= 1;
+            previousButtons.forEach((button) => button.disabled = activePage === 0);
+            nextButtons.forEach((button) => button.disabled = activePage >= pageCount - 1);
+            summaries.forEach((summary) => summary.textContent = matchingCards.length
+                ? `Soal ${start + 1}–${Math.min(start + pageSize, matchingCards.length)} dari ${matchingCards.length} · Halaman ${activePage + 1}/${pageCount}`
+                : 'Tidak ada soal untuk filter ini');
         };
 
-        buttons.forEach((button) => button.addEventListener('click', () => {
-            const selectedCard = cards.findIndex((card) => card.dataset.questionItem === button.dataset.questionNumber);
-            activeQuestion = cards.slice(0, selectedCard + 1).filter((card) => activeFilter === 'all' || card.dataset.questionType === activeFilter).length - 1;
+        previousButtons.forEach((button) => button.addEventListener('click', () => {
+            activePage = Math.max(0, activePage - 1);
             renderQuestions();
         }));
+        nextButtons.forEach((button) => button.addEventListener('click', () => {
+            activePage += 1;
+            renderQuestions();
+        }));
+        pageSelect.addEventListener('change', () => {
+            activePage = Number(pageSelect.value);
+            renderQuestions();
+        });
 
         filters.forEach((filter) => filter.addEventListener('click', () => {
             activeFilter = filter.dataset.typeFilter;
-            activeQuestion = 0;
+            activePage = 0;
             filters.forEach((item) => {
                 item.classList.toggle('bg-slate-900', item === filter);
                 item.classList.toggle('text-white', item === filter);
@@ -278,12 +312,23 @@
     });
 
     document.querySelectorAll('[data-edit-toggle]').forEach((button) => button.addEventListener('click', () => {
-        const form = document.querySelector(`[data-question-edit-form="${button.dataset.editToggle}"]`);
-        if (form) form.hidden = !form.hidden;
+        const modal = document.querySelector(`[data-question-edit-form="${button.dataset.editToggle}"]`);
+        if (modal) {
+            modal.hidden = false;
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+        }
     }));
     document.querySelectorAll('[data-edit-cancel]').forEach((button) => button.addEventListener('click', () => {
-        const form = document.querySelector(`[data-question-edit-form="${button.dataset.editCancel}"]`);
-        if (form) form.hidden = true;
+        const modal = document.querySelector(`[data-question-edit-form="${button.dataset.editCancel}"]`);
+        if (modal) {
+            modal.hidden = true;
+            modal.classList.remove('flex');
+        }
+        if (packageModalIds.every((modalId) => document.getElementById(modalId)?.classList.contains('hidden'))
+            && [...document.querySelectorAll('[data-edit-modal]')].every((editModal) => editModal.hidden)) {
+            document.body.classList.remove('overflow-hidden');
+        }
     }));
     document.querySelectorAll('[data-question-type-select]').forEach((select) => select.addEventListener('change', () => {
         const form = select.closest('form');

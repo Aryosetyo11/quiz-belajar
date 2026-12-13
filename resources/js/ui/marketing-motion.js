@@ -143,7 +143,12 @@ function initializeRoleFilters() {
 function initializePortalReveals() {
     const portalMain = document.querySelector('[data-portal-motion]');
 
-    if (!portalMain || portalMain.querySelector('[data-exam-proctoring]') || portalMain.querySelector('[data-reveal]')) {
+    if (
+        !portalMain
+        || portalMain.querySelector('[data-exam-proctoring]')
+        || portalMain.querySelector('[data-question-browser]')
+        || portalMain.querySelector('[data-reveal]')
+    ) {
         return;
     }
 
