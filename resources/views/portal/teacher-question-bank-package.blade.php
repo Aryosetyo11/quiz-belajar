@@ -256,12 +256,40 @@
         const previousButtons = [...browser.querySelectorAll('[data-page-previous]')];
         const nextButtons = [...browser.querySelectorAll('[data-page-next]')];
         const summaries = [...browser.querySelectorAll('[data-page-summary]')];
-        let activeFilter = 'all';
-        let activePage = 0;
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedFilter = urlParams.get('type');
+        let activeFilter = ['multiple_choice', 'essay'].includes(requestedFilter) ? requestedFilter : 'all';
+        let activePage = Math.max(0, Number.parseInt(urlParams.get('page') || '1', 10) - 1 || 0);
 
         if (!pageSelect || cards.length === 0) {
             return;
         }
+
+        const updateUrlState = () => {
+            const nextUrl = new URL(window.location.href);
+            if (activePage > 0) {
+                nextUrl.searchParams.set('page', String(activePage + 1));
+            } else {
+                nextUrl.searchParams.delete('page');
+            }
+            if (activeFilter !== 'all') {
+                nextUrl.searchParams.set('type', activeFilter);
+            } else {
+                nextUrl.searchParams.delete('type');
+            }
+            window.history.replaceState({}, '', nextUrl);
+        };
+
+        const syncFilterButtons = () => {
+            filters.forEach((item) => {
+                const selected = item.dataset.typeFilter === activeFilter;
+                item.classList.toggle('bg-slate-900', selected);
+                item.classList.toggle('text-white', selected);
+                item.classList.toggle('bg-slate-100', !selected);
+                item.classList.toggle('text-slate-700', !selected);
+                item.setAttribute('aria-pressed', String(selected));
+            });
+        };
 
         const renderQuestions = () => {
             const matchingCards = cards.filter((card) => activeFilter === 'all' || card.dataset.questionType === activeFilter);
@@ -288,27 +316,29 @@
         previousButtons.forEach((button) => button.addEventListener('click', () => {
             activePage = Math.max(0, activePage - 1);
             renderQuestions();
+            updateUrlState();
         }));
         nextButtons.forEach((button) => button.addEventListener('click', () => {
             activePage += 1;
             renderQuestions();
+            updateUrlState();
         }));
         pageSelect.addEventListener('change', () => {
             activePage = Number(pageSelect.value);
             renderQuestions();
+            updateUrlState();
         });
 
         filters.forEach((filter) => filter.addEventListener('click', () => {
             activeFilter = filter.dataset.typeFilter;
             activePage = 0;
-            filters.forEach((item) => {
-                item.classList.toggle('bg-slate-900', item === filter);
-                item.classList.toggle('text-white', item === filter);
-                item.classList.toggle('bg-slate-100', item !== filter);
-                item.classList.toggle('text-slate-700', item !== filter);
-            });
+            syncFilterButtons();
             renderQuestions();
+            updateUrlState();
         }));
+
+        syncFilterButtons();
+        renderQuestions();
     });
 
     document.querySelectorAll('[data-edit-toggle]').forEach((button) => button.addEventListener('click', () => {
