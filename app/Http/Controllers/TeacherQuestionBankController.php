@@ -110,7 +110,16 @@ class TeacherQuestionBankController extends Controller
         $question = $exam->questions()->findOrFail($question->id);
         $question->update($this->validatePackageQuestion($request));
 
-        return redirect()->route($this->routePrefix($request).'.package', $exam)
+        $returnPage = max(1, $request->integer('return_page', 1));
+        $returnQuestion = max(1, $request->integer('return_question', 1));
+        $returnType = $request->string('return_type')->toString();
+        $query = ['page' => $returnPage, 'question' => $returnQuestion];
+
+        if (in_array($returnType, ['multiple_choice', 'essay'], true)) {
+            $query['type'] = $returnType;
+        }
+
+        return redirect()->route($this->routePrefix($request).'.package', ['exam' => $exam, ...$query])
             ->with('status', 'Soal berhasil diperbarui.');
     }
 

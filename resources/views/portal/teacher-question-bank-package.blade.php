@@ -95,7 +95,7 @@
             </div>
             <div class="space-y-4" data-question-list>
                 @foreach ($questions as $index => $question)
-                    <article data-question-item="{{ $loop->index }}" data-question-type="{{ $question->type }}" @if ($loop->iteration > 10) hidden @endif class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                    <article id="question-{{ $loop->iteration }}" data-question-item="{{ $loop->index }}" data-question-type="{{ $question->type }}" @if ($loop->iteration > 10) hidden @endif class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="rounded-md bg-indigo-50 px-3 py-1.5 text-sm font-bold text-indigo-800">Soal {{ $index + 1 }}</span>
@@ -104,7 +104,7 @@
                             <div class="flex items-center gap-2">
                                 <span class="text-sm text-slate-600">{{ $question->points }} poin</span>
                                 @if (! $isPackageLocked)
-                                    <button type="button" data-edit-toggle="{{ $loop->index }}" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
+                                    <button type="button" data-edit-toggle="{{ $loop->index }}" data-question-number="{{ $loop->iteration }}" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
                                 @endif
                                 @if (! $isPackageLocked)
                                     <form method="POST" action="{{ route($questionBankRoutePrefix.'.destroy', $question) }}" data-confirm="Soal ini akan dihapus dari paket. Tindakan ini tidak bisa dibatalkan." data-confirm-title="Hapus soal?" data-confirm-btn="Ya, hapus soal" data-confirm-variant="danger">
@@ -127,6 +127,9 @@
                                 <div class="space-y-4">
                                 @csrf
                                 @method('PUT')
+                                <input type="hidden" name="return_page" data-return-page value="{{ request('page', 1) }}">
+                                <input type="hidden" name="return_type" data-return-type value="{{ request('type', 'all') }}">
+                                <input type="hidden" name="return_question" data-return-question value="{{ request('question', $loop->iteration) }}">
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <div><label class="mb-1 block text-sm font-medium" for="edit-type-{{ $question->id }}">Jenis soal</label><select id="edit-type-{{ $question->id }}" name="type" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" data-question-type-select><option value="multiple_choice" @selected($question->isMultipleChoice())>Pilihan ganda</option><option value="essay" @selected($question->isEssay())>Esai</option></select></div>
                                     <div><label class="mb-1 block text-sm font-medium" for="edit-points-{{ $question->id }}">Poin</label><input id="edit-points-{{ $question->id }}" name="points" type="number" min="1" max="100" value="{{ $question->points }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"></div>
@@ -278,6 +281,9 @@
                 nextUrl.searchParams.delete('type');
             }
             window.history.replaceState({}, '', nextUrl);
+            document.querySelectorAll('[data-return-page]').forEach((input) => input.value = String(activePage + 1));
+            document.querySelectorAll('[data-return-type]').forEach((input) => input.value = activeFilter);
+            document.querySelectorAll('[data-return-question]').forEach((input) => input.value = nextUrl.searchParams.get('question') || '');
         };
 
         const syncFilterButtons = () => {
@@ -339,11 +345,16 @@
 
         syncFilterButtons();
         renderQuestions();
+        const returnQuestion = Number.parseInt(urlParams.get('question') || '', 10);
+        if (returnQuestion > 0) {
+            requestAnimationFrame(() => document.getElementById(`question-${returnQuestion}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
     });
 
     document.querySelectorAll('[data-edit-toggle]').forEach((button) => button.addEventListener('click', () => {
         const modal = document.querySelector(`[data-question-edit-form="${button.dataset.editToggle}"]`);
         if (modal) {
+            modal.querySelector('[data-return-question]').value = button.dataset.questionNumber;
             modal.hidden = false;
             modal.classList.add('flex');
             document.body.classList.add('overflow-hidden');
